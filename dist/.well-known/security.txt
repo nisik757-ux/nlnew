@@ -1,0 +1,3 @@
+Contact: mailto:redactie@casinoelegance.nl
+Preferred-Languages: nl, en
+Canonical: https://casinoelegance.nl/.well-known/security.txt

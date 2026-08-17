@@ -1,0 +1,68 @@
+# CasinoElegance.nl — FINAL HTTPS Nginx config
+# Prerequisite: Let's Encrypt certificate exists at the standard paths below.
+# Built site: /var/www/casinoelegance/dist
+
+log_format affiliate '$remote_addr - $time_local "$request" $status ref="$http_referer" ua="$http_user_agent"';
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name casinoelegance.nl www.casinoelegance.nl;
+    return 301 https://casinoelegance.nl$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.casinoelegance.nl;
+    ssl_certificate /etc/letsencrypt/live/casinoelegance.nl/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/casinoelegance.nl/privkey.pem;
+    return 301 https://casinoelegance.nl$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name casinoelegance.nl;
+    root /var/www/casinoelegance/dist;
+    index index.html;
+
+    ssl_certificate /etc/letsencrypt/live/casinoelegance.nl/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/casinoelegance.nl/privkey.pem;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests" always;
+
+    # Redirect index.html only when it was explicitly requested by the client.
+    # $request_uri does not change during Nginx's internal index lookup, which avoids a redirect loop.
+    if ($request_uri ~ ^(.*/)index\.html(?:\?.*)?$) {
+        return 301 https://casinoelegance.nl$1;
+    }
+
+    # Restricted tracking route. Only lowercase slugs/placements are accepted.
+    # No destination URL is accepted from the visitor, so this cannot become an open redirect.
+    location ~ ^/go/smartlink/([a-z0-9-]+)/([a-z0-9-]+)/?$ {
+        access_log /var/log/nginx/casinoelegance-affiliate.log affiliate;
+        add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+        add_header Cache-Control "no-store" always;
+        return 302 https://track.smartlink-gh.site/sl?id=654cf402045be0aa92e86eb9&pid=3935&sub1=casinoelegance&sub2=$1&sub3=nl&sub4=$2&sub5=payments&sub6=$1;
+    }
+    location /go/ { return 404; }
+
+    location ~* \.(?:css|js|svg|png|jpg|jpeg|webp|avif|ico)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location = /robots.txt { try_files $uri =404; }
+    location = /sitemap.xml { try_files $uri =404; }
+    error_page 404 /404.html;
+    location = /404.html { internal; }
+    location / { try_files $uri $uri/ =404; }
+}

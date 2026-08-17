@@ -1,0 +1,17 @@
+CasinoElegance.nl final package validation
+Date: 2026-08-16
+
+- 28 indexable static pages
+- 28/28 reachable from homepage through crawlable internal links
+- 10 payment-intent money pages
+- Public URLs contain no .html
+- All indexable pages have unique title, description, one H1 and exact self-canonical
+- Internal links and referenced images validated
+- JSON-LD parses successfully
+- XML sitemap parses and matches the indexable URL set
+- Raw affiliate destination absent from indexable HTML
+- Affiliate links use restricted internal /go/ routes + sponsored/nofollow markup
+- Homepage and money-page content floors passed
+- Final HTTPS Nginx config syntax-tested successfully on Nginx 1.26.3
+- HTTP certificate-bootstrap Nginx config syntax-tested successfully on Nginx 1.26.3
+- Build does not require OpenAI at runtime
